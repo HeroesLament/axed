@@ -1,0 +1,49 @@
+# Build artifacts
+/_build/
+/cover/
+/deps/
+/doc/
+/.fetch
+erl_crash.dump
+*.ez
+
+# Local dev state
+/data/
+*.dets
+*.log
+
+# Hex package tarballs
+axed-*.tar
+*-*.tar
+
+# Debian build outputs
+*.deb
+*.buildinfo
+*.changes
+debian/.debhelper/
+debian/files
+debian/axed/
+debian/debhelper-build-stamp
+debian/*.substvars
+
+# Editor / OS
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Runtime DETS state and second test instance
+/data2/
+
+# Live config (contains node-specific paths and transport settings)
+# Keep axed.toml.example as the template
+/axed.toml
+
+# Local-dev second config
+/axed2.toml
+
+# Patches workspace (TCP fixes from session, applied via separate tooling)
+/patches/

@@ -1,0 +1,113 @@
+#!/bin/bash
+#
+# axed postinst — runs after the package is unpacked.
+#
+# The contract:
+#
+#   * On first install: create the axed user, install the systemd unit,
+#     start the service.
+#
+#   * On upgrade with running daemon: try `axectl upgrade <new_version>`
+#     for a hot upgrade. If that fails (no relup, code_change crashed,
+#     etc.), fall back to `systemctl restart`. The system must always
+#     end on the new version.
+
+set -e
+
+NEW_VERSION="${2:-}"
+
+# ---------------------------------------------------------------------------
+# Common: ensure user, paths, permissions
+# ---------------------------------------------------------------------------
+
+ensure_user() {
+  if ! getent passwd axed >/dev/null; then
+    adduser --system --group --home /var/lib/axed --no-create-home \
+      --shell /usr/sbin/nologin --gecos "axed transport node" axed
+  fi
+}
+
+ensure_dirs() {
+  install -d -o axed -g axed -m 0750 /var/lib/axed
+  install -d -o axed -g axed -m 0750 /var/log/axed
+  install -d -o axed -g axed -m 0700 /run/axed
+  install -d -o root -g axed -m 0750 /etc/axed
+}
+
+ensure_cookie() {
+  if [ ! -f /etc/axed/cookie ]; then
+    head -c 32 /dev/urandom | base64 | tr -d '/=+' > /etc/axed/cookie
+    chmod 0640 /etc/axed/cookie
+    chown root:axed /etc/axed/cookie
+  fi
+}
+
+ensure_systemd() {
+  systemctl daemon-reload
+  systemctl enable axed.service
+}
+
+# ---------------------------------------------------------------------------
+# Upgrade attempt
+# ---------------------------------------------------------------------------
+
+try_hot_upgrade() {
+  if ! systemctl is-active --quiet axed.service; then
+    return 1  # not running — nothing to hot-upgrade
+  fi
+
+  if [ -z "$NEW_VERSION" ]; then
+    return 1  # no version known — let postinst do a normal start
+  fi
+
+  if [ ! -x /opt/axed/bin/axectl ]; then
+    return 1
+  fi
+
+  echo "axed: attempting hot upgrade to $NEW_VERSION..." >&2
+
+  if AXED_BIN=/opt/axed/bin/axed /opt/axed/bin/axectl upgrade "$NEW_VERSION"; then
+    echo "axed: hot upgrade to $NEW_VERSION succeeded" >&2
+    return 0
+  else
+    echo "axed: hot upgrade failed; will restart" >&2
+    return 1
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+case "$1" in
+  configure)
+    ensure_user
+    ensure_dirs
+    ensure_cookie
+    ensure_systemd
+
+    if systemctl is-active --quiet axed.service; then
+      if try_hot_upgrade; then
+        : # hot upgrade succeeded; nothing more to do
+      else
+        echo "axed: restarting service" >&2
+        systemctl restart axed.service
+      fi
+    else
+      echo "axed: starting service" >&2
+      systemctl start axed.service
+    fi
+    ;;
+
+  abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+  *)
+    echo "postinst called with unknown argument \`$1'" >&2
+    exit 1
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

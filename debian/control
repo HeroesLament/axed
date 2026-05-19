@@ -1,0 +1,19 @@
+Source: axed
+Section: net
+Priority: optional
+Maintainer: Anon <anon@example.org>
+Build-Depends: debhelper (>= 12), elixir (>= 1.16), erlang (>= 26)
+Standards-Version: 4.6.0
+Homepage: https://codeberg.org/heroeslament/axed
+
+Package: axed
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, adduser, systemd
+Description: Userspace Reticulum Transport Node
+ axed is a userspace Reticulum Transport Node and switch, written in
+ Elixir. It routes Reticulum packets between configured interfaces,
+ maintains a learned path table, and exposes an operator API used by
+ the axectl utility and the Patchbay TUI.
+ .
+ Designed in the lineage of Erlang telecom switches, axed supports
+ live release upgrades via the package manager.

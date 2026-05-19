@@ -1,0 +1,39 @@
+# Example axed.toml — dev defaults.
+#
+# Copy to ./axed.toml in the working directory, or to /etc/axed/axed.toml
+# for production. The release picks up whichever exists first.
+
+[node]
+name = "axed-1"
+
+[operator]
+audit_log = true
+
+[transport]
+# Enable RNS transport mode. Set to true to forward packets for other
+# destinations (router/switch role). False = leaf node only.
+enabled = false
+
+# Interfaces declared here are handed to reticulum_ex's interface manager
+# at boot via Axed.Forwarding.RNSBridge.
+#
+# Phase 1 supports two types:
+#   tcp_client — connects to a remote TCP server interface
+#   tcp_server — listens for incoming TCP client interfaces
+#
+# Typical local-test pairing — run two axed instances side by side:
+#   axed-1 runs a tcp_server on port 4965
+#   axed-2 runs a tcp_client connecting to 127.0.0.1:4965
+
+[[interfaces]]
+name = "tcp-listener"
+type = "tcp_server"
+port = 4965
+mode = "full"
+
+# [[interfaces]]
+# name = "tcp-uplink"
+# type = "tcp_client"
+# host = "127.0.0.1"
+# port = 4965
+# mode = "full"

@@ -1,0 +1,38 @@
+# Woodpecker CI pipeline for axed.
+#
+# Codeberg's CI integration. Mirrors what .github/workflows/ci.yml does
+# for GitHub Actions; use whichever your hosting needs.
+
+when:
+  event: [push, pull_request]
+
+steps:
+  deps:
+    image: elixir:1.16
+    commands:
+      - mix local.hex --force
+      - mix local.rebar --force
+      - mix deps.get
+
+  compile:
+    image: elixir:1.16
+    commands:
+      - mix compile --warnings-as-errors
+
+  format:
+    image: elixir:1.16
+    commands:
+      - mix format --check-formatted
+
+  test:
+    image: elixir:1.16
+    commands:
+      - mix test
+
+  release:
+    image: elixir:1.16
+    commands:
+      - MIX_ENV=prod mix release axed
+    when:
+      event: push
+      branch: main

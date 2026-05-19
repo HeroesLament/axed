@@ -1,0 +1,16 @@
+%% axed_core appup template.
+%%
+%% Generated relups are written to releases/<vsn>/relup; this file is
+%% the per-app instructions. Every state-changing module added in a new
+%% version should appear here in the {update, ...} list.
+%%
+%% Format reminder:
+%%   {NewVsn,
+%%     [{PrevVsn, [Instruction, ...]}],   %% upgrade
+%%     [{PrevVsn, [Instruction, ...]}]    %% downgrade
+%%   }.
+
+{"0.1.0",
+  [],
+  []
+}.

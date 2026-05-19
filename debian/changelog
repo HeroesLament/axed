@@ -1,0 +1,6 @@
+axed (0.1.0-1) unstable; urgency=low
+
+  * Initial release: umbrella skeleton with axed_core, axed_node,
+    axed_ops, axed_tui. Single-node, no networking wired in yet.
+
+ -- Anon <anon@example.org>  Mon, 18 May 2026 00:00:00 +0000

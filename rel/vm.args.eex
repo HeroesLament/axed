@@ -1,0 +1,21 @@
+## Node name. Override with $RELEASE_NODE.
+-name <%= release_name %>@127.0.0.1
+
+## Cookie for Erlang distribution. Required by `axed rpc` / `axed remote_console`.
+## In production this should be set from /etc/axed/cookie via the env script.
+-setcookie <%= @release.options[:cookie] || "axed_dev_cookie_change_me" %>
+
+## Heart restart on VM crash. Telco-grade.
+-heart
+
+## Crash dump directory.
+-env ERL_CRASH_DUMP <%= "/var/log/axed/erl_crash.dump" %>
+
+## Logger - keep it quiet by default at the VM level; app-level Logger
+## handles the rest.
++S 4:4
++P 1048576
++Q 65536
+
+## Increase distribution buffer for chassis-mode future. Harmless single-node.
++zdbbl 32768

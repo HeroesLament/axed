@@ -1,0 +1,44 @@
+[Unit]
+Description=axed — Reticulum Transport Node
+Documentation=https://codeberg.org/heroeslament/axed
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=axed
+Group=axed
+
+# Environment
+Environment="HOME=/var/lib/axed"
+Environment="AXED_DATA_DIR=/var/lib/axed"
+Environment="AXED_RUN_DIR=/run/axed"
+Environment="AXED_CONFIG=/etc/axed/axed.toml"
+
+# The release script. `foreground` keeps axed attached so systemd manages it.
+ExecStart=/opt/axed/bin/axed foreground
+ExecStop=/opt/axed/bin/axed stop
+
+# Graceful shutdown — give the VM time to flush DETS and close interfaces.
+TimeoutStopSec=30
+KillSignal=SIGTERM
+KillMode=process
+
+# Restart policy — telco-grade. heart is the VM-internal supervisor;
+# systemd is the OS-level supervisor. Belt and suspenders.
+Restart=always
+RestartSec=5
+
+# Filesystem hardening
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/axed /var/log/axed /run/axed
+PrivateTmp=true
+NoNewPrivileges=true
+
+# Limits
+LimitNOFILE=65536
+LimitNPROC=8192
+
+[Install]
+WantedBy=multi-user.target

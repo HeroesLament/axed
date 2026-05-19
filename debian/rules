@@ -1,0 +1,48 @@
+#!/usr/bin/make -f
+#
+# axed Debian rules.
+#
+# The build is unusual: we don't compile in the debhelper sandbox. We
+# assume `mix release` has been run before `dpkg-buildpackage` and the
+# release tarball is at _build/prod/rel/axed/.
+#
+# This file just lays the release out into the package's filesystem.
+
+export DH_VERBOSE = 1
+
+RELEASE_DIR := _build/prod/rel/axed
+PKG_PREFIX := debian/axed
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	@echo "axed: assumes 'mix release MIX_ENV=prod' already ran"
+	@test -d $(RELEASE_DIR) || (echo "missing $(RELEASE_DIR); run mix release first" && exit 1)
+
+override_dh_auto_install:
+	# Release files → /opt/axed/
+	install -d $(PKG_PREFIX)/opt/axed
+	cp -a $(RELEASE_DIR)/. $(PKG_PREFIX)/opt/axed/
+
+	# axectl → /opt/axed/bin/axectl (alongside axed binary)
+	install -m 0755 bin/axectl $(PKG_PREFIX)/opt/axed/bin/axectl
+
+	# Symlinks into /usr/bin so operators have it on PATH
+	install -d $(PKG_PREFIX)/usr/bin
+	ln -sf /opt/axed/bin/axectl $(PKG_PREFIX)/usr/bin/axectl
+
+	# systemd unit
+	install -d $(PKG_PREFIX)/lib/systemd/system
+	install -m 0644 debian/axed.service $(PKG_PREFIX)/lib/systemd/system/axed.service
+
+	# Config directory (empty; operator fills it)
+	install -d $(PKG_PREFIX)/etc/axed
+
+override_dh_auto_test:
+	# Tests run in CI, not in the package build.
+	@true
+
+override_dh_strip:
+	# Don't strip BEAM files — relups need symbols.
+	@true

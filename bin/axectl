@@ -1,0 +1,139 @@
+#!/bin/bash
+#
+# axectl — operator control utility for axed.
+#
+# A thin wrapper around `axed rpc` that calls into the Axed.Operator
+# RPC surface on the running node.
+#
+# Resolves the axed release binary from:
+#   1. $AXED_BIN environment variable
+#   2. /opt/axed/bin/axed  (production install)
+#   3. ./_build/dev/rel/axed/bin/axed  (dev)
+
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# Resolution
+# ---------------------------------------------------------------------------
+
+AXED_BIN="${AXED_BIN:-}"
+
+if [[ -z "$AXED_BIN" ]]; then
+  if [[ -x /opt/axed/bin/axed ]]; then
+    AXED_BIN=/opt/axed/bin/axed
+  elif [[ -x ./_build/dev/rel/axed/bin/axed ]]; then
+    AXED_BIN=./_build/dev/rel/axed/bin/axed
+  else
+    echo "axectl: could not find axed binary; set AXED_BIN" >&2
+    exit 1
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+rpc() {
+  "$AXED_BIN" rpc "$1"
+}
+
+usage() {
+  cat <<EOF
+axectl — operator control for axed
+
+Usage:
+  axectl status                        Show node status summary
+  axectl interfaces                    List all interfaces
+  axectl interface <name>              Show details for one interface
+  axectl path-table                    Dump the path table
+  axectl members                       List chassis members
+  axectl config show                   Show loaded config
+  axectl events [-n N]                 Tail audit events (default 100)
+  axectl tui                           Launch Patchbay
+  axectl upgrade <version>             Hot-upgrade to the given version
+  axectl version                       Show axed version
+
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  status)
+    rpc 'IO.inspect(Axed.Operator.status(), pretty: true, width: 80)'
+    ;;
+
+  interfaces)
+    rpc 'IO.inspect(Axed.Operator.interfaces(), pretty: true, width: 80)'
+    ;;
+
+  interface)
+    if [[ $# -lt 1 ]]; then
+      echo "axectl interface: missing name" >&2
+      exit 2
+    fi
+    rpc "IO.inspect(Axed.Operator.interface(\"$1\"), pretty: true, width: 80)"
+    ;;
+
+  path-table)
+    rpc 'IO.inspect(Axed.Operator.path_table(), pretty: true, width: 80)'
+    ;;
+
+  members)
+    rpc 'IO.inspect(Axed.Operator.members(), pretty: true, width: 80)'
+    ;;
+
+  config)
+    sub="${1:-show}"
+    case "$sub" in
+      show) rpc 'IO.inspect(Axed.Operator.config_show(), pretty: true, width: 80)' ;;
+      *)
+        echo "axectl config: unknown subcommand $sub" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+
+  events)
+    n=100
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -n) n="$2"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    rpc "Enum.each(Axed.Operator.audit($n), fn e -> IO.puts(\"#{DateTime.to_string(e.ts)} #{e.severity} #{e.category} #{e.message}\") end)"
+    ;;
+
+  tui)
+    "$AXED_BIN" eval 'Patchbay.run()'
+    ;;
+
+  upgrade)
+    if [[ $# -lt 1 ]]; then
+      echo "axectl upgrade: missing version" >&2
+      exit 2
+    fi
+    version="$1"
+    rpc "case Axed.Operator.Upgrade.install(\"$version\") do {:ok, v} -> IO.puts(\"upgraded to \#{v}\"); {:error, r} -> IO.puts(:stderr, \"upgrade failed: \#{inspect(r)}\"); System.halt(1) end"
+    ;;
+
+  version)
+    rpc 'IO.puts(AxedCore.version())'
+    ;;
+
+  help|--help|-h|"")
+    usage
+    ;;
+
+  *)
+    echo "axectl: unknown command: $cmd" >&2
+    usage
+    exit 2
+    ;;
+esac
