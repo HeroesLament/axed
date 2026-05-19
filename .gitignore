@@ -47,3 +47,6 @@ Thumbs.db
 
 # Patches workspace (TCP fixes from session, applied via separate tooling)
 /patches/
+
+# Multi-instance test data directories
+/data-*/

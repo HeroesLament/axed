@@ -1,0 +1,21 @@
+[node]
+name = "axed-2"
+
+[operator]
+audit_log = true
+
+[transport]
+enabled = true
+
+[[interfaces]]
+name = "tcp-listener-clients"
+type = "tcp_server"
+port = 4966
+mode = "full"
+
+[[interfaces]]
+name = "peer-axed-1"
+type = "tcp_client"
+host = "127.0.0.1"
+port = 4965
+mode = "full"
